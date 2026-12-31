@@ -4,11 +4,11 @@ import { BasketIcon } from '../art/BasketIcon';
 import { REPLY_MS } from '../lib/review';
 import { basketCount, useApp } from '../store/app';
 import { CreateIcon, DiscoverIcon, HomeIcon, MotionIcon, ProfileIcon, StillIcon } from './Icons';
+import { GuideButton } from '../features/guide/GuideButton';
+import { Loading, OfflineNote } from './States';
 import { useReducedMotionPref } from './ThemeEngine';
 
-export function usePageTitle(title: string) {
-  useEffect(() => { document.title = title === 'Turaka' ? title : `${title} · Turaka`; }, [title]);
-}
+export { usePageTitle } from './title';
 
 export const Wordmark = () => <span className="wordmark">turaka</span>;
 
@@ -59,9 +59,12 @@ export function Shell() {
         <BasketLink />
         <NavLink to="/profile" className="nav-item"><ProfileIcon /><span>Profile</span></NavLink>
       </nav>
-      <main id="main" tabIndex={-1}><Suspense fallback={<div className="loading" role="status"><BasketIcon count={4} size={72} /><p>Loading…</p></div>}><Outlet /></Suspense></main>
+      <OfflineNote />
+      <main id="main" tabIndex={-1}><Suspense fallback={<Loading />}><Outlet /></Suspense></main>
       <footer className="foot">Turaka is a prototype. Products, makers, prices and payments are fictional.</footer>
-      <ScrollRestoration />
+      <GuideButton float />
+      {/* Every fresh page load shares the key "default", so those are told apart by address. */}
+      <ScrollRestoration getKey={(l) => (l.key === 'default' ? l.pathname + l.search : l.key)} />
     </>
   );
 }

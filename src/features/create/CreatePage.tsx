@@ -7,7 +7,7 @@ import { money } from '../../lib/money';
 import { estimate, stageOf } from '../../lib/pricing';
 import { STATUS_TEXT, reviewStatus } from '../../lib/review';
 import { usePageTitle } from '../../shell/Shell';
-import { Empty } from '../../shell/States';
+import { Empty, Loading } from '../../shell/States';
 import { useApp } from '../../store/app';
 import { stageCss } from '../discover/ProductCard';
 import { ConceptIntake } from './ConceptIntake';
@@ -16,7 +16,7 @@ const Studio = lazy(() => import('./Studio'));
 
 export function CreatePage() {
   const [params] = useSearchParams();
-  return ['from', 'template', 'draft'].some((k) => params.has(k)) ? <Suspense fallback={<div className="loading" role="status">Opening the studio…</div>}><Studio /></Suspense> : <Start />;
+  return ['from', 'template', 'draft'].some((k) => params.has(k)) ? <Suspense fallback={<Loading>Opening the studio…</Loading>}><Studio /></Suspense> : <Start />;
 }
 
 function Start() {
@@ -39,7 +39,7 @@ function Start() {
       <label className="search"><span className="sr">Search templates and products</span><input type="search" placeholder="Search, such as “gown” or “hoops”" value={q} onChange={(e) => setQ(e.target.value)} /></label>
       {blanks.length > 0 && <section className="section"><h2>Start from a blank one</h2><div className="blanks wrap">{blanks.map((t) => <Link key={t.id} to={`/create?template=${t.id}`}><ProductArt design={t.starter} /><span>{t.name}</span><small>{t.preview === '3d' ? '3D model' : '2D drawing'}</small></Link>)}</div></section>}
       {ready.length > 0 && <section className="section"><h2>Or change something that exists</h2><div className="rail" tabIndex={0} role="group" aria-label="Products to change">{ready.map((p) => <article key={p.id} className="card"><Link to={`/create?from=${p.id}`} className="card-link"><div className="card-stage" style={stageCss(p)}><ProductArt design={p.design} /></div><div className="card-row"><h3>{p.name}</h3><span className="price">{money(p.price)}</span></div></Link></article>)}</div></section>}
-      {!blanks.length && !ready.length && <Empty title="Nothing by that name">Try “dress”, “bag” or “earrings”, or describe it above.</Empty>}
+      {!blanks.length && !ready.length && <Empty title="Nothing by that name" action={<button type="button" className="btn" onClick={() => setQ('')}>Clear search</button>}>Try “dress”, “bag” or “earrings”, or describe it above.</Empty>}
     </div>
   );
 }

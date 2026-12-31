@@ -1,4 +1,5 @@
-import { Link, useNavigate } from 'react-router';
+import { useEffect } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { Weave } from '../../art/Weave';
 import { aesthetics, categories, fits, interests, palettes, patterns, priceBands } from '../../domain/taste';
 import { hasTaste } from '../../lib/recommend';
@@ -6,6 +7,7 @@ import { usePageTitle } from '../../shell/Shell';
 import { promptInstall, useCanInstall } from '../../lib/install';
 import { money } from '../../lib/money';
 import { useApp, type MotionPref } from '../../store/app';
+import { Appearance } from './Appearance';
 
 const names = (list: { id: string; name: string }[], ids: string[]) => list.filter((x) => ids.includes(x.id)).map((x) => x.name).join(', ') || 'No preference';
 
@@ -14,6 +16,8 @@ export function ProfilePage() {
   const navigate = useNavigate();
   const { session, taste, motion, setMotion, wishlist, resetAll, startDemo, orders, drafts } = useApp();
   const canInstall = useCanInstall();
+  const { hash, key } = useLocation();
+  useEffect(() => { const el = hash && document.getElementById(hash.slice(1)); if (el) { el.scrollIntoView({ block: 'start' }); el.focus({ preventScroll: true }); } }, [hash, key]);
   const mine = palettes.filter((p) => taste.palettes.includes(p.id)).flatMap((p) => p.colors);
   const rows: [string, string][] = [
     ['Colours', names(palettes, taste.palettes)], ['Patterns', names(patterns, taste.patterns)], ['Style', names(aesthetics, taste.aesthetics)], ['Shopping for', names(categories, taste.categories)],
@@ -33,8 +37,9 @@ export function ProfilePage() {
       <section className="panel"><div className="section-head"><h2>Your designs</h2><Link to="/create">{Object.keys(drafts).length ? `Open ${Object.keys(drafts).length} saved` : 'Start one'}</Link></div></section>
       <section className="panel"><h2>Demo orders</h2>{orders.length ? <ul className="plain">{orders.map((o) => <li key={o.ref}><Link to={`/order/${o.ref}`}>{o.ref}</Link><span>{money(o.total)}</span></li>)}</ul> : <p>None yet. Finish a demo checkout and it appears here.</p>}</section>
       {canInstall && <section className="panel"><h2>Install Turaka</h2><p>Opens like an app and keeps working offline.</p><button className="btn" onClick={promptInstall}>Install</button></section>}
-      <section className="panel"><h2>Motion</h2><div className="chips" role="group" aria-label="Motion">{motions.map(([id, label]) => <button key={id} type="button" className="chip" aria-pressed={motion === id} onClick={() => setMotion(id)}>{label}</button>)}</div></section>
-      <section className="panel"><h2>Start over</h2><p>Clears your taste, saved items, designs, basket, orders, mannequin and settings from this device.</p>
+      <Appearance />
+      <section className="panel" id="motion" tabIndex={-1}><h2>Motion</h2><div className="chips" role="group" aria-label="Motion">{motions.map(([id, label]) => <button key={id} type="button" className="chip" aria-pressed={motion === id} onClick={() => setMotion(id)}>{label}</button>)}</div></section>
+      <section className="panel" id="reset" tabIndex={-1}><h2>Start over</h2><p>Clears your taste, saved items, designs, basket, orders, mannequin and settings from this device.</p>
         <button className="btn btn-quiet" onClick={() => { if (window.confirm('Clear all Turaka demo data on this device?')) { resetAll(); navigate('/welcome'); } }}>Reset demo data</button></section>
     </div>
   );

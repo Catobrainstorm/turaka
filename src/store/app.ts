@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { BasketLine, Draft, Mannequin, Order, Taste, Theme } from '../domain/schema';
+import type { BasketLine, Draft, Fill, Mannequin, Order, Taste, Theme } from '../domain/schema';
 import { emptyTaste } from '../domain/schema';
 import { demoAccount } from '../domain/taste';
 import { productById } from '../domain/catalog';
@@ -8,6 +8,7 @@ import { demoMannequin } from '../lib/fit';
 import { REPLY_MS, reviewKey, settle } from '../lib/review';
 import type { LengthUnit } from '../lib/scale';
 import { solid } from '../domain/templates';
+import { isFill } from '../lib/theme';
 import { MAX_QTY } from '../lib/checkout';
 
 export type MotionPref = 'system' | 'reduced' | 'full';
@@ -30,6 +31,10 @@ interface Data {
 }
 
 interface Actions {
+  /** A theme being tried out. Shown but never stored. */
+  preview: Fill | null;
+  previewTheme: (f: Fill | null) => void;
+  saveTheme: (f: Fill) => void;
   saveTaste: (t: Taste) => void;
   startDemo: () => void;
   setMotion: (m: MotionPref) => void;
@@ -60,6 +65,9 @@ export const useApp = create<Data & Actions>()(
   persist(
     (set) => ({
       ...initial,
+      preview: null,
+      previewTheme: (preview) => set({ preview }),
+      saveTheme: (background) => set({ theme: { background }, preview: null }),
       saveTaste: (taste) => set((s) => ({ taste, session: s.session.kind === 'new' ? { kind: 'guest' } : s.session })),
       startDemo: () => set({ session: { kind: 'demo', name: demoAccount.name }, taste: demoAccount.taste, wishlist: demoAccount.wishlist }),
       setMotion: (motion) => set({ motion }),
@@ -106,7 +114,7 @@ export const useApp = create<Data & Actions>()(
       deleteMannequin: () => set({ mannequin: demoMannequin }),
       setUnit: (unit) => set({ unit }),
       placeOrder: (o, emptyBasket) => set((s) => ({ orders: [o, ...s.orders], basket: emptyBasket ? [] : s.basket })),
-      resetAll: () => set(initial),
+      resetAll: () => set({ ...initial, preview: null }),
     }),
     {
       name: 'turaka-demo',
@@ -115,7 +123,7 @@ export const useApp = create<Data & Actions>()(
       // Stored lines can outlive the catalog entry they point at. Drop them on load.
       merge: (saved, current) => {
         const s = { ...current, ...(saved as Partial<Data>) };
-        return { ...s, basket: s.basket.filter((l) => (l.kind === 'ready' ? productById.has(l.productId) : !!s.drafts[l.draftId])), wishlist: s.wishlist.filter((id) => productById.has(id)) };
+        return { ...s, theme: isFill(s.theme?.background) ? s.theme : defaultTheme, basket: s.basket.filter((l) => (l.kind === 'ready' ? productById.has(l.productId) : !!s.drafts[l.draftId])), wishlist: s.wishlist.filter((id) => productById.has(id)) };
       },
     },
   ),

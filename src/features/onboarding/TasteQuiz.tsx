@@ -9,6 +9,8 @@ import { ProductArt } from '../../art/ProductArt';
 import { Weave } from '../../art/Weave';
 import { MotionToggle, Wordmark, usePageTitle } from '../../shell/Shell';
 import { useApp } from '../../store/app';
+import { useGuide } from '../../store/guide';
+import { GuideButton } from '../guide/GuideButton';
 import { stageCss } from '../discover/ProductCard';
 
 function Tile({ on, onClick, children, className = '' }: { on: boolean; onClick: () => void; children: ReactNode; className?: string }) {
@@ -27,6 +29,7 @@ export function TasteQuiz({ mode }: { mode: 'welcome' | 'edit' }) {
   const { taste: saved, saveTaste, startDemo } = useApp();
   const [step, setStep] = useState(mode === 'edit' ? 0 : -1);
   const [t, setT] = useState<Taste>(saved);
+  const askGuide = useGuide((s) => s.setOpen);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); window.scrollTo(0, 0); }, [step]);
 
@@ -74,6 +77,7 @@ export function TasteQuiz({ mode }: { mode: 'welcome' | 'edit' }) {
         <button className="btn" onClick={() => setStep(0)}>Show me the pictures</button>
         <button className="btn btn-quiet" onClick={demo}>Continue with a demo account</button>
         <button className="link" onClick={() => finish(emptyTaste)}>Skip and browse</button>
+        <button className="link" onClick={() => askGuide(true)}>Ask Turaka Guide</button>
       </div>
     </main>
   );
@@ -93,6 +97,7 @@ export function TasteQuiz({ mode }: { mode: 'welcome' | 'edit' }) {
           </motion.div>
         </AnimatePresence>
       </main>
+      <GuideButton float />
       <footer className="quiz-foot">
         <div className="quiz-weave">{mine.length > 0 && <Weave colors={mine} cols={12} rows={4} />}</div>
         {step > 0 && <button className="btn btn-quiet" onClick={() => setStep(step - 1)}>Back</button>}

@@ -4,6 +4,7 @@ import { DesignShape, type View } from '../../art/ProductArt';
 import { templateById } from '../../domain/templates';
 import { stageOf } from '../../lib/pricing';
 import { hasWebGL, Stage3D } from '../../three/Stage3D';
+import { GuideButton } from '../guide/GuideButton';
 import type { Angle, Command } from '../../three/Viewer';
 
 /** The honest fallback: a drawing that zooms and pans, and never claims to turn. */
@@ -56,16 +57,17 @@ export function DesignStage({ draft, part, onPick }: { draft: Draft; part: strin
       <span className="tag">{solidModel ? 'Simplified 3D model' : t.preview === '3d' ? '2D drawing. 3D isn’t available right now' : '2D drawing. No 3D model yet'}</span>
       <div className="mini compare" role="group" aria-label="Compare">{([['yours', 'Yours'], ['original', 'Original'], ['both', 'Both']] as const).map(([id, l]) => <button key={id} type="button" aria-pressed={show === id} onClick={() => setShow(id)}>{l}</button>)}</div>
       <div className="stage-tools">
-        <div className="mini" role="group" aria-label="View">
+        <div className="mini angles" role="group" aria-label="View">
           {solidModel ? angles.map(([id, l]) => <button key={id} type="button" onClick={() => send(id)}>{l}</button>)
             : ['jacket'].includes(t.id) && (['front', 'back'] as const).map((v) => <button key={v} type="button" aria-pressed={face === v} onClick={() => setFace(v)}>{v === 'front' ? 'Front' : 'Back'}</button>)}
         </div>
-        <div className="mini" role="group" aria-label="Move">
+        <div className="mini move" role="group" aria-label="Turn and zoom">
           {solidModel && <><button type="button" aria-label="Turn left" onClick={() => send('left')}>↺</button><button type="button" aria-label="Turn right" onClick={() => send('right')}>↻</button></>}
           <button type="button" aria-label="Zoom out" onClick={() => (solidModel ? send('out') : setZoom(Math.max(1, zoom - 0.5)))}>−</button><button type="button" aria-label="Zoom in" onClick={() => (solidModel ? send('in') : setZoom(Math.min(4, zoom + 0.5)))}>+</button>
         </div>
-        {solidModel && drawn && show === 'yours' && <button type="button" className="chip" aria-pressed={only} onClick={() => setOnly(!only)}>Only the {name}</button>}
+        {solidModel && drawn && show === 'yours' && <button type="button" className="chip only" aria-label={`One part: only the ${name}`} aria-pressed={only} onClick={() => setOnly(!only)}><span className="wide-only">Only the {name}</span><span className="phone-only">One part</span></button>}
       </div>
+      <GuideButton />
     </section>
   );
 }

@@ -10,7 +10,7 @@ import { HOLD_TEXT, holdOn } from '../../lib/review';
 import { draftIssues } from '../../lib/rules';
 import { PrevIcon } from '../../shell/Icons';
 import { usePageTitle } from '../../shell/Shell';
-import { Empty } from '../../shell/States';
+import { Empty, Loading } from '../../shell/States';
 import { useApp } from '../../store/app';
 import { useOpenDraft, useStudio } from '../../store/studio';
 import { FittingRoom } from '../fitting/FittingRoom';
@@ -45,8 +45,8 @@ export default function Studio() {
   // Once there is something saved, the address points at it so a reload or shared tab comes back here.
   useEffect(() => { if (saved && draft && params.get('draft') !== draft.id) navigate(`/create?draft=${draft.id}`, { replace: true, preventScrollReset: true }); }, [saved, draft, params, navigate]);
 
-  if (missing) return <div className="page"><Empty title="We can’t find that design" action={<Link className="btn" to="/create">Start another</Link>}>Designs are saved only on the device that made them.</Empty></div>;
-  if (!draft) return null;
+  if (missing) return <div className="page"><Empty title={params.has('draft') ? 'We can’t find that design' : 'We can’t open that starting point'} action={<Link className="btn" to="/create">Start another</Link>}>{params.has('draft') ? 'Designs are saved only on the device that made them.' : 'That product or template isn’t in the demo catalog.'}</Empty></div>;
+  if (!draft) return <Loading>Opening the studio…</Loading>;
 
   const { design } = draft;
   const t = templateById[design.templateId];
@@ -73,7 +73,7 @@ export default function Studio() {
       </div>
       <DesignStage key={draft.id} draft={draft} part={current} onPick={pick} />
       <div className="studio-panel">
-        <div className="mini tabs" role="group" aria-label="Tools">{([['shape', 'Shape'], ['surface', 'Colour'], ['maker', 'Maker & cost']] as [Tab, string][]).map(([id, l]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{l}{id === 'maker' && open > 0 && <span className="badge" aria-label={`, ${open} to check`}>{open}</span>}</button>)}</div>
+        <div className="mini tabs" role="group" aria-label="Tools">{([['shape', 'Shape'], ['surface', 'Colour'], ['maker', 'Maker & cost']] as [Tab, string][]).map(([id, l]) => <button key={id} type="button" data-tour={id} aria-pressed={tab === id} onClick={() => setTab(id)}>{l}{id === 'maker' && open > 0 && <span className="badge" aria-label={`, ${open} to check`}>{open}</span>}</button>)}</div>
         {tab === 'shape' && <><ShapeControls design={design} edit={edit} />{t.tryOn && <button type="button" className="btn btn-quiet" onClick={() => setTrying(true)}>Try it on</button>}</>}
         {tab === 'surface' && <SurfaceControls design={design} part={current} setPart={setPart} edit={edit} />}
         {tab === 'maker' && <MakerAssistant draft={draft} edit={edit} />}

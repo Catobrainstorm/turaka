@@ -14,6 +14,7 @@ export const CloseIcon = icon(<path d="m6 6 12 12M18 6 6 18" />);
 export const ShareIcon = icon(<path d="M12 15V4M8 7.500 12 3.500l4 4M5 12v7.500h14V12" />);
 export const PrevIcon = icon(<path d="m14.500 5-7 7 7 7" />);
 export const NextIcon = icon(<path d="m9.500 5 7 7-7 7" />);
+export const GuideIcon = icon(<><path d="M12 21v-7M12 10V8M12 4V3M5 4h11.500l3 2-3 2H5zM19 10H7.500l-3 2 3 2H19z" /></>);
 export const FilterIcon = icon(<path d="M4 7h16M7 12h10M10 17h4" />);
 
 export function HeartIcon({ filled, size = 22 }: { filled?: boolean; size?: number }) {

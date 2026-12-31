@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { BasketIcon } from '../../art/BasketIcon';
@@ -8,10 +9,14 @@ import { HOLD_TEXT, STATUS_TEXT, reviewStatus } from '../../lib/review';
 import { usePageTitle } from '../../shell/Shell';
 import { Empty } from '../../shell/States';
 import { basketCount, useApp } from '../../store/app';
+import { templateById } from '../../domain/templates';
+import { sizesFor } from '../../lib/drafts';
+import { FittingRoom } from '../fitting/FittingRoom';
 
 function CustomDetails({ line: l }: { line: ReadyLine }) {
   const requestReview = useApp((s) => s.requestReview);
   const d = l.draft!;
+  const [trying, setTrying] = useState(false);
   const custom = l.customPart ?? 0;
   const status = reviewStatus(d);
   return (
@@ -22,9 +27,11 @@ function CustomDetails({ line: l }: { line: ReadyLine }) {
         <p><span className={`pill ${l.hold === 'blocked' ? 'blocked' : status}`}>{l.hold === 'blocked' ? 'Can’t be made yet' : STATUS_TEXT[status]}</span></p>
         {l.hold && <p>{HOLD_TEXT[l.hold]}</p>}
         <div className="custom-actions"><Link className="btn btn-quiet" to={`/create?draft=${d.id}`}>Edit design</Link>
+          {templateById[d.design.templateId].tryOn && <button type="button" className="btn btn-quiet" onClick={() => setTrying(true)}>Compare on mannequin</button>}
           {l.hold === 'needed' && <button type="button" className="btn" onClick={() => requestReview(d.id, '')}>Send for review (Demo)</button>}
           {(l.hold === 'changes-suggested' || l.hold === 'blocked') && <Link className="btn" to={`/create?draft=${d.id}&panel=maker`}>See what to change</Link>}</div>
       </div>
+      {trying && <FittingRoom name={d.name} stage={l.stage} sizes={sizesFor(d)} design={d.design} original={d.original} size={d.size} onSize={() => { /* Trying another size here leaves the basket alone. */ }} onClose={() => setTrying(false)} action={() => <Link className="btn wide" to={`/create?draft=${d.id}`}>Edit design</Link>} />}
     </div>
   );
 }

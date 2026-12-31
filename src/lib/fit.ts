@@ -64,3 +64,12 @@ export function fitNotes(d: Design, size: string, m: Mannequin): string[] {
   if (d.templateId === 'dress' && d.options.sleeves === 'none') out.push('Sleeves can be added in Create.');
   return out;
 }
+
+/** What changing the design did to the fit, on the same mannequin in the same size. */
+export function compareFit(original: Design, mine: Design, m: Mannequin): string[] {
+  const b = bodyOf(m);
+  const [was, now] = [hemFromFloor(original, b), hemFromFloor(mine, b)];
+  const by = Math.round(Math.abs(was - now));
+  const out = [by === 0 ? `Both hems land ${hemLands(now, b.height)}.` : `Your hem is ${by} cm ${now < was ? 'lower' : 'higher'}: ${hemLands(now, b.height)}${hemLands(was, b.height) === hemLands(now, b.height) ? ', like the original' : `, where the original lands ${hemLands(was, b.height)}`}.`];
+  return out;
+}

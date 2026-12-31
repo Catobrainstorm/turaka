@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { motion } from 'motion/react';
 import { BasketIcon } from '../../art/BasketIcon';
 import { previewLabel, productById, sizeLabel, variantDesign } from '../../domain/catalog';
@@ -26,7 +26,7 @@ const rise = { off: { opacity: 0, y: 18 }, on: { opacity: 1, y: 0, transition: {
 
 export default function ProductPage() {
   const p = productById.get(useParams().id ?? '');
-  return p ? <Detail key={p.id} p={p} /> : <NotFound />;
+  return p ? <Detail key={p.id} p={p} /> : <NotFound product />;
 }
 
 function Detail({ p }: { p: Product }) {
@@ -41,6 +41,11 @@ function Detail({ p }: { p: Product }) {
   const [shared, setShared] = useState('');
   const design = variantDesign(p, variant);
   const tryOn = templateById[p.design.templateId].tryOn;
+  // The Guide can open the fitting room by address.
+  const [params, setParams] = useSearchParams();
+  const invited = tryOn && params.get('fit') === '1';
+  useEffect(() => { if (invited) setFitting(true); }, [invited]);
+  const leave = () => { setFitting(false); if (invited) setParams({}, { replace: true, preventScrollReset: true }); };
   const reviews = reviewsFor(p.id);
   const stars = averageStars(reviews);
   const max = Math.min(p.stock, MAX_QTY);
@@ -93,7 +98,7 @@ function Detail({ p }: { p: Product }) {
           </dl></details>
         <section className="tool" id="reviews"><h2>Reviews</h2>{reviews.length ? <><p className="muted">Sample reviews, written for this demo.</p><ul className="reviews">{reviews.map((r) => <li key={r.by}><Stars n={r.stars} /><p>{r.text}</p><span className="muted">{r.by}</span></li>)}</ul></> : <p>Nobody has reviewed this yet.</p>}</section>
       </div>
-      {fitting && <FittingRoom name={p.name} stage={p.stage} sizes={p.sizes} design={design} size={size} onSize={choose} onClose={() => setFitting(false)} action={() => <Link className="btn wide" to={`/create?from=${p.id}&variant=${variant}`}>Customize This Product</Link>} />}
+      {fitting && <FittingRoom name={p.name} stage={p.stage} sizes={p.sizes} design={design} size={size} onSize={choose} onClose={leave} action={() => <Link className="btn wide" to={`/create?from=${p.id}&variant=${variant}`}>Customize This Product</Link>} />}
     </div>
   );
 }

@@ -52,7 +52,7 @@ function textOf(p: Product): string {
       ...Object.values(p.design.parts).map((x) => `${materialById.get(x.materialId)?.name} ${x.pattern ?? ''}`),
       ...p.palettes.map((id) => palettes.find((x) => x.id === id)!.name),
       ...p.aesthetics.map((id) => aesthetics.find((x) => x.id === id)!.name),
-      ...p.interests.map((id) => interests.find((x) => x.id === id)!.name),
+      ...p.interests.map((id) => `${id} ${interests.find((x) => x.id === id)!.name}`),
     ].join(' ').toLowerCase();
     haystack.set(p.id, s);
   }

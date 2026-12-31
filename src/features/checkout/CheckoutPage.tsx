@@ -57,11 +57,11 @@ export default function CheckoutPage() {
       <h1>Checkout</h1>
       <div className="checkout-main">
         <p className="notice"><b>This is a demo.</b> No payment is taken and nothing is delivered. Please keep the made-up details.</p>
-        <fieldset className="tool"><legend>Delivery</legend>
+        <fieldset className="tool" data-tour="delivery"><legend>Delivery</legend>
           {deliveryOptions.map((d) => <label key={d.id} className="option"><input type="radio" name="delivery" checked={delivery === d.id} onChange={() => setDelivery(d.id)} /><span><b>{d.name}</b><small>{d.note}</small></span><span className="price">{d.fee ? money(d.fee) : 'Free'}</span></label>)}
         </fieldset>
         {delivery !== 'pickup' && <fieldset className="tool"><legend>Demo address</legend><div className="two">{FIELDS.map(([k, label]) => <label key={k}>{label}<input id={`f-${k}`} value={address[k]} autoComplete="off" aria-invalid={missing.includes(k)} onChange={(e) => { setAddress({ ...address, [k]: e.target.value }); setMissing(missing.filter((x) => x !== k)); }} />{missing.includes(k) && <small className="err">Enter anything made-up.</small>}</label>)}</div><p className="muted">Used on this page only. It isn’t saved.</p></fieldset>}
-        <fieldset className="tool"><legend>Pretend payment</legend>
+        <fieldset className="tool" data-tour="payment"><legend>Pretend payment</legend>
           {paymentMethods.map((m) => <label key={m.id} className="option"><input type="radio" name="method" checked={method === m.id} onChange={() => { setMethod(m.id); setError(''); }} /><span><b>{m.name}</b><small>{m.note}</small></span></label>)}
         </fieldset>
       </div>

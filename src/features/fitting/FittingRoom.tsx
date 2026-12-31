@@ -1,0 +1,67 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
+import type { Design, Mannequin as Settings, Product } from '../../domain/schema';
+import type { View } from '../../art/ProductArt';
+import { LIMITS, SIZES, TONES, bodyOf, closestSize, demoMannequin, fitNotes } from '../../lib/fit';
+import { formatLength } from '../../lib/scale';
+import { CloseIcon } from '../../shell/Icons';
+import { useApp } from '../../store/app';
+import { stageCss } from '../discover/ProductCard';
+import { Mannequin } from './Mannequin';
+
+const MEASURES = [['bust', 'Bust or chest'], ['waist', 'Waist'], ['hips', 'Hips'], ['inseam', 'Inseam']] as const;
+
+/** Keeps what is typed until it is a usable number, so half-typed values never reach the figure. */
+function MeasureInput({ id, label, value, hint, onSave }: { id: (typeof MEASURES)[number][0]; label: string; value: number | null; hint: number; onSave: (v: number | null) => void }) {
+  const [text, setText] = useState(value?.toString() ?? '');
+  useEffect(() => { if (value === null) setText(''); }, [value]);
+  const [min, max] = LIMITS[id];
+  const n = Number(text);
+  const bad = text !== '' && !(n >= min && n <= max);
+  return <label>{label} (cm)<input type="number" inputMode="decimal" min={min} max={max} value={text} placeholder={`${hint} (from size)`} aria-invalid={bad} aria-describedby={bad ? `${id}-e` : undefined}
+    onChange={(e) => { const t = e.target.value; setText(t); const v = Number(t); if (t === '') onSave(null); else if (v >= min && v <= max) onSave(v); }} />
+    {bad && <small id={`${id}-e`} className="err">Use {min} to {max}.</small>}</label>;
+}
+
+export function FittingRoom({ product: p, design, variant, size, onSize, onClose }: { product: Product; design: Design; variant: string; size: string; onSize: (s: string) => void; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const { mannequin: m, setMannequin, deleteMannequin } = useApp();
+  const [view, setView] = useState<View>('front');
+  const [worn, setWorn] = useState(size || m.size);
+  const [versus, setVersus] = useState<string | null>(null);
+  useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); document.documentElement.style.overflow = 'hidden'; return () => { document.documentElement.style.overflow = ''; }; }, []);
+  const body = bodyOf(m);
+  const best = closestSize(design, body);
+  const pick = (s: string) => { setWorn(s); onSize(s); if (versus === s) setVersus(null); };
+  const near = SIZES.filter((s) => s !== worn && Math.abs(SIZES.indexOf(s) - SIZES.indexOf(worn)) === 1);
+  const isDemo = JSON.stringify(m) === JSON.stringify(demoMannequin);
+  const set = (patch: Partial<Settings>) => setMannequin(patch);
+  const figure = (s: string) => <figure key={s}><Mannequin design={design} size={s} settings={m} view={view} label={`${p.name} in ${s} on the mannequin, ${view} view. ${fitNotes(design, s, m).join(' ')}`} />{versus && <figcaption>Size {s}</figcaption>}</figure>;
+
+  return (
+    <dialog ref={ref} className="fitting" aria-labelledby="fit-h" onClose={onClose}>
+      <header><h2 id="fit-h">Fitting room</h2><button type="button" className="icon-btn" aria-label="Close fitting room" onClick={() => ref.current?.close()}><CloseIcon /></button></header>
+      <div className="fitting-body">
+        <div className="fit-stage" style={stageCss(p)}>
+          <div className="figures" data-two={!!versus}>{figure(worn)}{versus && figure(versus)}</div>
+          <div className="mini" role="group" aria-label="View">{(['front', 'back'] as const).map((v) => <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{v === 'front' ? 'Front' : 'Back'}</button>)}</div>
+        </div>
+        <div className="fit-panel">
+          <div><h3>{p.name}</h3><p className="muted">Approximate drawing, not a fitting. Real cloth, cut and bodies vary, and nobody has tested this result.</p></div>
+          <fieldset><legend>Try size</legend><div className="chips">{SIZES.filter((s) => p.sizes.includes(s)).map((s) => <button key={s} type="button" className="chip" aria-pressed={s === worn} onClick={() => pick(s)}>{s}</button>)}</div></fieldset>
+          <div aria-live="polite" className="note-sets">{[worn, ...(versus ? [versus] : [])].map((s) => <div key={s}>{versus && <b>Size {s}</b>}<ul className="notes">{fitNotes(design, s, m).map((n) => <li key={n}>{n}</li>)}</ul></div>)}</div>
+          {best !== worn && <button type="button" className="btn btn-quiet" onClick={() => pick(best)}>Try {best}</button>}
+          <fieldset><legend>Compare beside</legend><div className="chips"><button type="button" className="chip" aria-pressed={!versus} onClick={() => setVersus(null)}>Nothing</button>{near.map((s) => <button key={s} type="button" className="chip" aria-pressed={versus === s} onClick={() => setVersus(s)}>{s}</button>)}</div></fieldset>
+          <Link className="btn wide" to={`/create?from=${p.id}&variant=${variant}`}>Customize This Product</Link>
+          <hr />
+          <div><h3>The mannequin</h3><p className="muted">{isDemo ? 'These are made-up defaults. Change only what you want to.' : 'Saved on this device only.'} No photo needed.</p></div>
+          <fieldset><legend>Skin tone</legend><div className="tones">{TONES.map((t, i) => <button key={t} type="button" style={{ background: t }} aria-label={`Tone ${i + 1} of ${TONES.length}`} aria-pressed={m.tone === t} onClick={() => set({ tone: t })} />)}</div></fieldset>
+          <label className="slider"><span>Height <b>{formatLength(m.heightCm, 'cm')}, {formatLength(m.heightCm, 'in')}</b></span><input type="range" min={LIMITS.heightCm[0]} max={LIMITS.heightCm[1]} value={m.heightCm} onChange={(e) => set({ heightCm: Number(e.target.value) })} /></label>
+          <label>Usual clothing size<select value={m.size} onChange={(e) => set({ size: e.target.value })}>{SIZES.map((s) => <option key={s}>{s}</option>)}</select></label>
+          <details><summary>Add measurements (optional)</summary><div className="two">{MEASURES.map(([id, label]) => <MeasureInput key={id} id={id} label={label} value={m[id]} hint={bodyOf({ ...m, [id]: null })[id]} onSave={(v) => set({ [id]: v })} />)}</div></details>
+          {!isDemo && <button type="button" className="link" onClick={deleteMannequin}>Delete my details</button>}
+        </div>
+      </div>
+    </dialog>
+  );
+}

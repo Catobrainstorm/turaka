@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { products, variantDesign } from './catalog';
 import { materialById } from './materials';
 import { designProblems, templates } from './templates';
+import { MODELLED, buildModel } from '../three/build';
 import { emptyTaste } from './schema';
 import { categories, demoAccount } from './taste';
 import { rankCollections, recommend } from '../lib/recommend';
@@ -22,7 +23,25 @@ describe('catalog integrity', () => {
     for (const c of categories) expect(products.some((p) => p.category === c.id)).toBe(true);
   });
   it('only claims 3D for templates that have a model', () => {
-    expect(templates.filter((t) => t.preview === '3d')).toEqual([]);
+    expect(templates.filter((t) => t.preview === '3d').map((t) => t.id).sort()).toEqual([...MODELLED].sort());
+  });
+  it('gives every 3D template real geometry for each part, in every shape it offers', () => {
+    for (const t of templates) {
+      const shapes = [t.starter, ...t.options.flatMap((o) => o.choices.map((c) => ({ ...t.starter, options: { ...t.starter.options, [o.id]: c.id } }))), ...t.dims.flatMap((d) => [d.min, d.max].map((v) => ({ ...t.starter, dims: { ...t.starter.dims, [d.id]: v } })))];
+      for (const s of shapes) {
+        const model = buildModel(s);
+        if (t.preview === '2d') { expect(model).toBeNull(); continue; }
+        // Sleeveless garments have no sleeve to draw. Every other part must be there.
+        const expected = t.parts.map((p) => p.id).filter((p) => !(p === 'sleeves' && s.options.sleeves === 'none'));
+        expect(model!.meshes.map((m) => m.part).sort(), JSON.stringify(s.options)).toEqual(expected.sort());
+        for (const m of model!.meshes) { const a = m.geometry.getAttribute('position').array; expect(a.length).toBeGreaterThan(50); expect(a.every(Number.isFinite), `${t.id} ${m.part}`).toBe(true); expect(m.geometry.getAttribute('uv')).toBeTruthy(); }
+      }
+    }
+  });
+  it('changes the model when a dimension changes', () => {
+    const height = (length: number) => { const g = buildModel({ ...templates[0].starter, dims: { length } })!.meshes[0].geometry; g.computeBoundingBox(); return -g.boundingBox!.min.y; };
+    expect(height(100)).toBeCloseTo(100, 0);
+    expect(height(140)).toBeCloseTo(140, 0);
   });
 });
 

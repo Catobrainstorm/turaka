@@ -1,6 +1,7 @@
 import { Suspense, useEffect } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router';
 import { BasketIcon } from '../art/BasketIcon';
+import { REPLY_MS } from '../lib/review';
 import { basketCount, useApp } from '../store/app';
 import { CreateIcon, DiscoverIcon, HomeIcon, MotionIcon, ProfileIcon, StillIcon } from './Icons';
 import { useReducedMotionPref } from './ThemeEngine';
@@ -31,7 +32,19 @@ function BasketLink() {
   );
 }
 
+/** Delivers the demo maker's replies wherever the shopper happens to be. */
+function useMakerReplies() {
+  const next = useApp((s) => Object.values(s.drafts).reduce((t, d) => (d.review?.status === 'requested' ? Math.min(t, d.review.requestedAt + REPLY_MS) : t), Infinity));
+  const settle = useApp((s) => s.settleReviews);
+  useEffect(() => {
+    if (next === Infinity) return;
+    const id = window.setTimeout(() => settle(), Math.max(0, next - Date.now()) + 30);
+    return () => window.clearTimeout(id);
+  }, [next, settle]);
+}
+
 export function Shell() {
+  useMakerReplies();
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>

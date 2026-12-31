@@ -176,15 +176,30 @@ export const emptyTaste: Taste = {
 
 export type Theme = { background: Fill };
 
-export type ReviewStatus = 'not-needed' | 'recommended' | 'requested' | 'approved' | 'changes-suggested';
+export type ReviewStatus = 'not-needed' | 'needed' | 'requested' | 'approved' | 'changes-suggested';
+
+/** What a maker sent back. In this demo the reply is generated from the same rules the studio uses. */
+export interface MakerReply { text: string; suggestion?: Design }
 
 export interface Draft {
   id: string;
   name: string;
   design: Design;
+  /** The starting point: the product as sold, or the blank template. Used to compare and to price changes. */
+  original: Design;
   baseProductId?: string;
-  review: ReviewStatus;
+  size: string;
+  /** The shopper's own words, when the design began as a description. */
+  brief?: string;
   updatedAt: number;
+  review?: {
+    status: 'requested' | 'approved' | 'changes-suggested';
+    /** The exact design and size that was sent. Any later edit makes the review out of date. */
+    of: string;
+    requestedAt: number;
+    note: string;
+    reply?: MakerReply;
+  };
 }
 
 /** Everything is optional. A null measurement falls back to the typical size's chart value. */
@@ -198,7 +213,18 @@ export interface Mannequin {
   inseam: number | null;
 }
 
-export interface OrderLine { name: string; detail: string; qty: number; unitPrice: number; design: Design; stage: [string, string] }
+export interface OrderLine {
+  name: string;
+  detail: string;
+  qty: number;
+  /** Full price each, customization included. */
+  unitPrice: number;
+  /** The part of `unitPrice` that pays for changes. */
+  customPart?: number;
+  changes?: string[];
+  design: Design;
+  stage: [string, string];
+}
 
 /** A snapshot, so later catalog changes never rewrite a past order. Holds no delivery address. */
 export interface Order {

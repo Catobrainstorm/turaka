@@ -5,6 +5,7 @@ import { emptyTaste } from '../domain/schema';
 import { demoAccount } from '../domain/taste';
 import { productById } from '../domain/catalog';
 import { demoMannequin } from '../lib/fit';
+import { REPLY_MS, reviewKey, settle } from '../lib/review';
 import type { LengthUnit } from '../lib/scale';
 import { solid } from '../domain/templates';
 import { MAX_QTY } from '../lib/checkout';
@@ -34,6 +35,11 @@ interface Actions {
   setMotion: (m: MotionPref) => void;
   toggleWish: (id: string) => void;
   addReady: (productId: string, variantId: string, size: string, qty?: number) => void;
+  saveDraft: (d: Draft) => void;
+  deleteDraft: (id: string) => void;
+  addCustom: (draftId: string, size: string, qty?: number) => void;
+  requestReview: (draftId: string, note: string) => void;
+  settleReviews: (now?: number) => void;
   setQty: (lineId: string, qty: number) => void;
   removeLine: (lineId: string) => void;
   setMannequin: (patch: Partial<Mannequin>) => void;
@@ -68,6 +74,28 @@ export const useApp = create<Data & Actions>()(
             ? s.basket.map((l) => (l.id === id ? { ...l, qty: clampQty(l.qty + qty, stock) } : l))
             : [...s.basket, { id, kind: 'ready', productId, variantId, size, qty: clampQty(qty, stock) }],
         };
+      }),
+      saveDraft: (d) => set((s) => ({ drafts: { ...s.drafts, [d.id]: d } })),
+      deleteDraft: (id) => set((s) => {
+        const { [id]: _gone, ...drafts } = s.drafts;
+        return { drafts, basket: s.basket.filter((l) => l.kind === 'ready' || l.draftId !== id) };
+      }),
+      addCustom: (draftId, size, qty = 1) => set((s) => {
+        const id = `custom:${draftId}:${size}`;
+        const found = s.basket.find((l) => l.id === id);
+        return {
+          basket: found
+            ? s.basket.map((l) => (l.id === id ? { ...l, qty: clampQty(l.qty + qty, MAX_QTY) } : l))
+            : [...s.basket, { id, kind: 'custom', draftId, size, qty: clampQty(qty, MAX_QTY) }],
+        };
+      }),
+      requestReview: (draftId, note) => set((s) => {
+        const d = s.drafts[draftId];
+        return d ? { drafts: { ...s.drafts, [draftId]: { ...d, review: { status: 'requested', of: reviewKey(d), requestedAt: Date.now(), note } } } } : s;
+      }),
+      settleReviews: (now = Date.now()) => set((s) => {
+        const due = Object.values(s.drafts).filter((d) => d.review?.status === 'requested' && now - d.review.requestedAt >= REPLY_MS);
+        return due.length ? { drafts: { ...s.drafts, ...Object.fromEntries(due.map((d) => [d.id, settle(d)])) } } : s;
       }),
       setQty: (lineId, qty) => set((s) => ({
         basket: s.basket.map((l) => (l.id === lineId

@@ -1,16 +1,28 @@
-import type { BasketLine, Order, OrderLine } from '../domain/schema';
+import type { BasketLine, Draft, Order, OrderLine } from '../domain/schema';
+import { estimate, stageOf } from './pricing';
+import { holdOn, reviewStatus, type Hold } from './review';
 import { productById, sizeLabel, variantDesign } from '../domain/catalog';
 
 
 export const MAX_QTY = 10;
 
-export interface ReadyLine extends OrderLine { id: string; productId: string; max: number; days: [number, number] }
+export interface ReadyLine extends OrderLine { id: string; productId: string; max: number; days: [number, number]; draft?: Draft; hold?: Hold | null }
 
 /** Turns stored ids into something to show and price. Lines that no longer resolve are skipped. */
-export function resolveLines(lines: BasketLine[]): ReadyLine[] {
-  return lines.flatMap((l) => {
-    const p = l.kind === 'ready' ? productById.get(l.productId) : undefined;
-    if (l.kind !== 'ready' || !p) return [];
+export function resolveLines(lines: BasketLine[], drafts: Record<string, Draft> = {}): ReadyLine[] {
+  return lines.flatMap((l): ReadyLine[] => {
+    if (l.kind === 'custom') {
+      const draft = drafts[l.draftId];
+      if (!draft) return [];
+      const e = estimate(draft);
+      return [{
+        id: l.id, productId: draft.baseProductId ?? '', name: draft.name, detail: `${e.changes.length || !draft.baseProductId ? 'Made to order' : 'As sold'}, ${sizeLabel(l.size)}`, qty: l.qty,
+        unitPrice: e.total, customPart: e.customization, changes: e.changes.map((c) => c.label), design: draft.design, stage: stageOf(draft),
+        max: MAX_QTY, days: e.days, draft: { ...draft, size: l.size }, hold: holdOn({ ...draft, size: l.size }),
+      }];
+    }
+    const p = productById.get(l.productId);
+    if (!p) return [];
     const v = p.variants.find((x) => x.id === l.variantId) ?? p.variants[0];
     return [{ id: l.id, productId: p.id, name: p.name, detail: `${v.name}, ${sizeLabel(l.size)}`, qty: l.qty, unitPrice: p.price, design: variantDesign(p, v.id), stage: p.stage, max: Math.min(MAX_QTY, p.stock), days: p.deliveryDays }];
   });
@@ -35,8 +47,8 @@ export const deliveryOptions = [
 export type DeliveryId = (typeof deliveryOptions)[number]['id'];
 
 export function totals(lines: OrderLine[], deliveryId: DeliveryId) {
-  const subtotal = lines.reduce((s, l) => s + l.unitPrice * l.qty, 0);
-  const customization = 0; // Customised lines arrive with the Create studio in Slice 3.
+  const customization = lines.reduce((s, l) => s + (l.customPart ?? 0) * l.qty, 0);
+  const subtotal = lines.reduce((s, l) => s + l.unitPrice * l.qty, 0) - customization;
   const delivery = lines.length ? deliveryOptions.find((d) => d.id === deliveryId)!.fee : 0;
   return { subtotal, customization, delivery, total: subtotal + customization + delivery };
 }
@@ -60,6 +72,7 @@ export const demoRef = (random = Math.random) => `TRK-DEMO-${Array.from({ length
 
 /** A pretend payment. It contacts nothing; the chosen method decides the result. */
 export function simulatePayment(method: MethodId, lines: ReadyLine[], deliveryId: DeliveryId, now = Date.now()): { ok: true; order: Order } | { ok: false; error: string } {
+  if (lines.some((l) => l.hold)) return { ok: false, error: 'A customized item still needs attention before checkout.' };
   const m = paymentMethods.find((x) => x.id === method)!;
   if (m.error) return { ok: false, error: m.error };
   return {
@@ -67,7 +80,7 @@ export function simulatePayment(method: MethodId, lines: ReadyLine[], deliveryId
     order: {
       ref: demoRef(), placedAt: now, ...totals(lines, deliveryId), days: deliveryWindow(lines, deliveryId), method: m.name,
       deliveryLabel: deliveryOptions.find((d) => d.id === deliveryId)!.name,
-      lines: lines.map(({ name, detail, qty, unitPrice, design, stage }) => ({ name, detail, qty, unitPrice, design, stage })),
+      lines: lines.map(({ name, detail, qty, unitPrice, customPart, changes, design, stage, draft }) => ({ name, detail: draft && reviewStatus(draft) === 'approved' ? `${detail}, maker approved (demo)` : detail, qty, unitPrice, customPart, changes, design, stage })),
     },
   };
 }

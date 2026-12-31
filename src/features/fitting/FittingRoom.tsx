@@ -1,12 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
-import type { Design, Mannequin as Settings, Product } from '../../domain/schema';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { Design, Mannequin as Settings } from '../../domain/schema';
 import type { View } from '../../art/ProductArt';
 import { LIMITS, SIZES, TONES, bodyOf, closestSize, demoMannequin, fitNotes } from '../../lib/fit';
 import { formatLength } from '../../lib/scale';
 import { CloseIcon } from '../../shell/Icons';
 import { useApp } from '../../store/app';
-import { stageCss } from '../discover/ProductCard';
 import { Mannequin } from './Mannequin';
 
 const MEASURES = [['bust', 'Bust or chest'], ['waist', 'Waist'], ['hips', 'Hips'], ['inseam', 'Inseam']] as const;
@@ -23,12 +21,26 @@ function MeasureInput({ id, label, value, hint, onSave }: { id: (typeof MEASURES
     {bad && <small id={`${id}-e`} className="err">Use {min} to {max}.</small>}</label>;
 }
 
-export function FittingRoom({ product: p, design, variant, size, onSize, onClose }: { product: Product; design: Design; variant: string; size: string; onSize: (s: string) => void; onClose: () => void }) {
+interface Props {
+  name: string;
+  stage: [string, string];
+  sizes: string[];
+  design: Design;
+  /** The starting version, when this one has been customized. */
+  original?: Design;
+  size: string;
+  onSize: (s: string) => void;
+  onClose: () => void;
+  action: (close: () => void) => ReactNode;
+}
+const ORIGINAL = 'original';
+
+export function FittingRoom({ name, stage, sizes, design, original, size, onSize, onClose, action }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const { mannequin: m, setMannequin, deleteMannequin } = useApp();
   const [view, setView] = useState<View>('front');
   const [worn, setWorn] = useState(size || m.size);
-  const [versus, setVersus] = useState<string | null>(null);
+  const [versus, setVersus] = useState<string | null>(original ? ORIGINAL : null);
   useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); document.documentElement.style.overflow = 'hidden'; return () => { document.documentElement.style.overflow = ''; }; }, []);
   const body = bodyOf(m);
   const best = closestSize(design, body);
@@ -36,23 +48,24 @@ export function FittingRoom({ product: p, design, variant, size, onSize, onClose
   const near = SIZES.filter((s) => s !== worn && Math.abs(SIZES.indexOf(s) - SIZES.indexOf(worn)) === 1);
   const isDemo = JSON.stringify(m) === JSON.stringify(demoMannequin);
   const set = (patch: Partial<Settings>) => setMannequin(patch);
-  const figure = (s: string) => <figure key={s}><Mannequin design={design} size={s} settings={m} view={view} label={`${p.name} in ${s} on the mannequin, ${view} view. ${fitNotes(design, s, m).join(' ')}`} />{versus && <figcaption>Size {s}</figcaption>}</figure>;
+  const shown = [{ key: worn, design, size: worn, title: versus === ORIGINAL ? 'Yours' : `Size ${worn}` }, ...(versus === ORIGINAL && original ? [{ key: ORIGINAL, design: original, size: worn, title: 'Original' }] : versus ? [{ key: versus, design, size: versus, title: `Size ${versus}` }] : [])];
+  const close = () => ref.current?.close();
 
   return (
     <dialog ref={ref} className="fitting" aria-labelledby="fit-h" onClose={onClose}>
-      <header><h2 id="fit-h">Fitting room</h2><button type="button" className="icon-btn" aria-label="Close fitting room" onClick={() => ref.current?.close()}><CloseIcon /></button></header>
+      <header><h2 id="fit-h">Fitting room</h2><button type="button" className="icon-btn" aria-label="Close fitting room" onClick={close}><CloseIcon /></button></header>
       <div className="fitting-body">
-        <div className="fit-stage" style={stageCss(p)}>
-          <div className="figures" data-two={!!versus}>{figure(worn)}{versus && figure(versus)}</div>
+        <div className="fit-stage" style={{ background: `linear-gradient(160deg, ${stage[0]}, ${stage[1]})` }}>
+          <div className="figures" data-two={!!versus}>{shown.map((x) => <figure key={x.key}><Mannequin design={x.design} size={x.size} settings={m} view={view} label={`${name}, ${x.title}, size ${x.size}, ${view} view. ${fitNotes(x.design, x.size, m).join(' ')}`} />{versus && <figcaption>{x.title}</figcaption>}</figure>)}</div>
           <div className="mini" role="group" aria-label="View">{(['front', 'back'] as const).map((v) => <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{v === 'front' ? 'Front' : 'Back'}</button>)}</div>
         </div>
         <div className="fit-panel">
-          <div><h3>{p.name}</h3><p className="muted">Approximate drawing, not a fitting. Real cloth, cut and bodies vary, and nobody has tested this result.</p></div>
-          <fieldset><legend>Try size</legend><div className="chips">{SIZES.filter((s) => p.sizes.includes(s)).map((s) => <button key={s} type="button" className="chip" aria-pressed={s === worn} onClick={() => pick(s)}>{s}</button>)}</div></fieldset>
-          <div aria-live="polite" className="note-sets">{[worn, ...(versus ? [versus] : [])].map((s) => <div key={s}>{versus && <b>Size {s}</b>}<ul className="notes">{fitNotes(design, s, m).map((n) => <li key={n}>{n}</li>)}</ul></div>)}</div>
+          <div><h3>{name}</h3><p className="muted">Approximate drawing, not a fitting. Real cloth, cut and bodies vary, and nobody has tested this result.</p></div>
+          <fieldset><legend>Try size</legend><div className="chips">{SIZES.filter((s) => sizes.includes(s)).map((s) => <button key={s} type="button" className="chip" aria-pressed={s === worn} onClick={() => pick(s)}>{s}</button>)}</div></fieldset>
+          <div aria-live="polite" className="note-sets">{shown.map((x) => <div key={x.key}>{versus && <b>{x.title}</b>}<ul className="notes">{fitNotes(x.design, x.size, m).map((n) => <li key={n}>{n}</li>)}</ul></div>)}</div>
           {best !== worn && <button type="button" className="btn btn-quiet" onClick={() => pick(best)}>Try {best}</button>}
-          <fieldset><legend>Compare beside</legend><div className="chips"><button type="button" className="chip" aria-pressed={!versus} onClick={() => setVersus(null)}>Nothing</button>{near.map((s) => <button key={s} type="button" className="chip" aria-pressed={versus === s} onClick={() => setVersus(s)}>{s}</button>)}</div></fieldset>
-          <Link className="btn wide" to={`/create?from=${p.id}&variant=${variant}`}>Customize This Product</Link>
+          <fieldset><legend>Compare beside</legend><div className="chips"><button type="button" className="chip" aria-pressed={!versus} onClick={() => setVersus(null)}>Nothing</button>{original && <button type="button" className="chip" aria-pressed={versus === ORIGINAL} onClick={() => setVersus(ORIGINAL)}>Original</button>}{near.map((s) => <button key={s} type="button" className="chip" aria-pressed={versus === s} onClick={() => setVersus(s)}>{s}</button>)}</div></fieldset>
+          {action(close)}
           <hr />
           <div><h3>The mannequin</h3><p className="muted">{isDemo ? 'These are made-up defaults. Change only what you want to.' : 'Saved on this device only.'} No photo needed.</p></div>
           <fieldset><legend>Skin tone</legend><div className="tones">{TONES.map((t, i) => <button key={t} type="button" style={{ background: t }} aria-label={`Tone ${i + 1} of ${TONES.length}`} aria-pressed={m.tone === t} onClick={() => set({ tone: t })} />)}</div></fieldset>

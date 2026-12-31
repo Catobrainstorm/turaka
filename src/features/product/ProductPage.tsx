@@ -93,7 +93,7 @@ function Detail({ p }: { p: Product }) {
           </dl></details>
         <section className="tool" id="reviews"><h2>Reviews</h2>{reviews.length ? <><p className="muted">Sample reviews, written for this demo.</p><ul className="reviews">{reviews.map((r) => <li key={r.by}><Stars n={r.stars} /><p>{r.text}</p><span className="muted">{r.by}</span></li>)}</ul></> : <p>Nobody has reviewed this yet.</p>}</section>
       </div>
-      {fitting && <FittingRoom product={p} design={design} variant={variant} size={size} onSize={choose} onClose={() => setFitting(false)} />}
+      {fitting && <FittingRoom name={p.name} stage={p.stage} sizes={p.sizes} design={design} size={size} onSize={choose} onClose={() => setFitting(false)} action={() => <Link className="btn wide" to={`/create?from=${p.id}&variant=${variant}`}>Customize This Product</Link>} />}
     </div>
   );
 }

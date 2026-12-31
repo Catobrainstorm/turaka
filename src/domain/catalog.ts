@@ -101,8 +101,8 @@ function story(d: Design, silhouette: string, beats: Record<string, [label: stri
   ];
 }
 
-const APPAREL = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'];
-const SHOES = ['36', '37', '38', '39', '40', '41', '42', '43', '44'];
+export const APPAREL = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'];
+export const SHOES = ['36', '37', '38', '39', '40', '41', '42', '43', '44'];
 const ONE = ['One size'];
 
 type Raw = Omit<Product, 'category' | 'features' | 'variants' | 'sizes' | 'stock' | 'deliveryDays'> &
@@ -392,4 +392,4 @@ export function variantDesign(p: Product, variantId?: string): Design {
 export const sizeLabel = (size: string) => deviceName(size) ?? size;
 
 /** Never says 3D unless the template has a real model. */
-export const previewLabel = (p: Product) => (templateById[p.design.templateId].preview === '3d' ? 'Interactive 3D model' : '2D illustration');
+export const previewLabel = (p: Product) => (templateById[p.design.templateId].preview === '3d' ? '2D illustration and interactive 3D model' : '2D illustration');

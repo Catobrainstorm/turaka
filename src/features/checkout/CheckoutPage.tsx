@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { BasketIcon } from '../../art/BasketIcon';
 import { deliveryOptions, deliveryWindow, parseBuyNow, paymentMethods, resolveLines, simulatePayment, totals, type DeliveryId, type MethodId } from '../../lib/checkout';
+import { HOLD_TEXT } from '../../lib/review';
 import { money } from '../../lib/money';
 import { usePageTitle } from '../../shell/Shell';
 import { Empty } from '../../shell/States';
@@ -14,9 +15,9 @@ export default function CheckoutPage() {
   usePageTitle('Checkout');
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const { basket, placeOrder } = useApp();
+  const { basket, drafts, placeOrder } = useApp();
   const buying = params.has('buy');
-  const lines = resolveLines(buying ? parseBuyNow(params) : basket);
+  const lines = resolveLines(buying ? parseBuyNow(params) : basket, drafts);
   const [address, setAddress] = useState<Record<string, string>>(Object.fromEntries(FIELDS.map(([k, , v]) => [k, v])));
   const [delivery, setDelivery] = useState<DeliveryId>('standard');
   const [method, setMethod] = useState<MethodId>('approve');
@@ -29,6 +30,11 @@ export default function CheckoutPage() {
   useEffect(() => { if (error) alert.current?.focus(); }, [error]);
 
   if (!lines.length) return <div className="page"><Empty art={<BasketIcon size={120} />} title={buying ? 'That item can’t be bought this way' : 'Nothing to check out'} action={<Link className="btn" to="/discover">Find something</Link>}>{buying ? 'The link may be missing a size, or the item sold out.' : 'Your basket is empty.'}</Empty></div>;
+
+  const held = lines.filter((l) => l.hold);
+  if (held.length && state === 'idle') return (
+    <div className="page"><Empty art={<BasketIcon count={3} size={120} />} title="Not ready to pay yet" action={<Link className="btn" to="/basket">Back to basket</Link>}>
+      {held.map((l) => <span key={l.id} className="held"><b>{l.name}.</b> {HOLD_TEXT[l.hold!]}</span>)}</Empty></div>);
 
   const t = totals(lines, delivery);
   const days = deliveryWindow(lines, delivery);

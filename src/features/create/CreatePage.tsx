@@ -1,31 +1,45 @@
-import { useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Suspense, lazy, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import { ProductArt } from '../../art/ProductArt';
-import { productById, sizeLabel, variantDesign } from '../../domain/catalog';
-import { templateById, templates } from '../../domain/templates';
-import type { TemplateId } from '../../domain/schema';
+import { products } from '../../domain/catalog';
+import { templates } from '../../domain/templates';
+import { money } from '../../lib/money';
+import { estimate, stageOf } from '../../lib/pricing';
+import { STATUS_TEXT, reviewStatus } from '../../lib/review';
 import { usePageTitle } from '../../shell/Shell';
 import { Empty } from '../../shell/States';
+import { useApp } from '../../store/app';
+import { stageCss } from '../discover/ProductCard';
+import { ConceptIntake } from './ConceptIntake';
 
-/** Slice 1 placeholder: the template library. The studio itself arrives in Slice 3. */
+const Studio = lazy(() => import('./Studio'));
+
 export function CreatePage() {
+  const [params] = useSearchParams();
+  return ['from', 'template', 'draft'].some((k) => params.has(k)) ? <Suspense fallback={<div className="loading" role="status">Opening the studio…</div>}><Studio /></Suspense> : <Start />;
+}
+
+function Start() {
   usePageTitle('Create');
-  const [params, setParams] = useSearchParams();
   const [q, setQ] = useState('');
-  const base = productById.get(params.get('from') ?? '');
-  const tpl = templateById[params.get('template') as TemplateId];
-  const chosen = base ? { name: base.name, design: variantDesign(base, params.get('variant') ?? undefined) } : tpl ? { name: tpl.name, design: tpl.starter } : null;
-  const device = params.get('device');
+  const { drafts, deleteDraft, basket } = useApp();
   const words = q.toLowerCase().trim();
-  const shown = templates.filter((t) => [t.name, ...t.keywords].some((k) => k.toLowerCase().startsWith(words)));
+  const hit = (list: string[]) => !words || list.some((k) => k.toLowerCase().split(/\s+/).some((w) => w.startsWith(words)) || k.toLowerCase().startsWith(words));
+  const blanks = templates.filter((t) => hit([t.name, ...t.keywords]));
+  const ready = products.filter((p) => hit([p.name, ...(templates.find((t) => t.id === p.design.templateId)?.keywords ?? [])]));
+  const mine = Object.values(drafts).sort((a, b) => b.updatedAt - a.updatedAt);
+  const remove = (id: string, name: string) => { const held = basket.some((l) => l.kind === 'custom' && l.draftId === id); if (window.confirm(`Delete “${name}”?${held ? ' It will also leave your basket.' : ''}`)) deleteDraft(id); };
   return (
-    <div className="page">
+    <div className="page create">
       <h1>Create</h1>
-      <p className="notice">The studio isn’t built yet. You can choose a starting point here, but not edit it.</p>
-      {chosen && <div className="chosen"><ProductArt design={chosen.design} label={`Illustration of ${chosen.name}`} /><div><h2>{chosen.name}</h2><p>Changeable parts: {templateById[chosen.design.templateId].parts.map((p) => p.label.toLowerCase()).join(', ')}.</p>{device && <p>For: {sizeLabel(device)}. A maker would need to confirm this fit.</p>}</div></div>}
-      <label className="search"><span className="sr">Search templates</span><input type="search" placeholder="Search templates, such as “gown” or “hoops”" value={q} onChange={(e) => setQ(e.target.value)} /></label>
-      {shown.length ? <div className="blanks wrap">{shown.map((t) => <button key={t.id} type="button" onClick={() => setParams({ template: t.id })}><ProductArt design={t.starter} /><span>{t.name}</span></button>)}</div>
-        : <Empty title="No template for that yet">Try “dress”, “bag” or “earrings”.</Empty>}
+      <ConceptIntake />
+      {mine.length > 0 && <section className="section"><h2>Your designs</h2><ul className="rail designs">{mine.map((d) => { const s = reviewStatus(d); const [a, b] = stageOf(d); return (
+        <li key={d.id} className="card"><Link to={`/create?draft=${d.id}`} className="card-link"><div className="card-stage" style={{ background: `linear-gradient(160deg, ${a}, ${b})` }}><ProductArt design={d.design} /></div><div className="card-row"><h3>{d.name}</h3><span className="price">{money(estimate(d).total)}</span></div>{s !== 'not-needed' && <p className="card-sub">{STATUS_TEXT[s]}</p>}</Link>
+          <button type="button" className="link" aria-label={`Delete ${d.name}`} onClick={() => remove(d.id, d.name)}>Delete</button></li>); })}</ul></section>}
+      <label className="search"><span className="sr">Search templates and products</span><input type="search" placeholder="Search, such as “gown” or “hoops”" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+      {blanks.length > 0 && <section className="section"><h2>Start from a blank one</h2><div className="blanks wrap">{blanks.map((t) => <Link key={t.id} to={`/create?template=${t.id}`}><ProductArt design={t.starter} /><span>{t.name}</span><small>{t.preview === '3d' ? '3D model' : '2D drawing'}</small></Link>)}</div></section>}
+      {ready.length > 0 && <section className="section"><h2>Or change something that exists</h2><div className="rail" tabIndex={0} role="group" aria-label="Products to change">{ready.map((p) => <article key={p.id} className="card"><Link to={`/create?from=${p.id}`} className="card-link"><div className="card-stage" style={stageCss(p)}><ProductArt design={p.design} /></div><div className="card-row"><h3>{p.name}</h3><span className="price">{money(p.price)}</span></div></Link></article>)}</div></section>}
+      {!blanks.length && !ready.length && <Empty title="Nothing by that name">Try “dress”, “bag” or “earrings”, or describe it above.</Empty>}
     </div>
   );
 }

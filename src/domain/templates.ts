@@ -21,10 +21,10 @@ const sleeves = {
   ],
 };
 
-/** `preview` stays '2d' until a real model ships in Slice 3. */
+/** `preview` is '3d' only where src/three/build.ts makes a real model. A test holds the two together. */
 const list: Template[] = [
   {
-    id: 'dress', name: 'Dress', category: 'clothing', preview: '2d', tryOn: true, engravable: false,
+    id: 'dress', name: 'Dress', category: 'clothing', preview: '3d', tryOn: true, engravable: false,
     labour: 48, makeDays: 9,
     parts: [
       { id: 'body', label: 'Body', families: ['fabric', 'knit'], usage: 2.6 },
@@ -45,7 +45,7 @@ const list: Template[] = [
     },
   },
   {
-    id: 'top', name: 'Top', category: 'clothing', preview: '2d', tryOn: true, engravable: false, labour: 24, makeDays: 6,
+    id: 'top', name: 'Top', category: 'clothing', preview: '3d', tryOn: true, engravable: false, labour: 24, makeDays: 6,
     parts: [
       { id: 'body', label: 'Body', families: ['fabric', 'knit'], usage: 1.3 },
       { id: 'sleeves', label: 'Sleeves', families: ['fabric', 'knit'], usage: 0.6 },
@@ -61,7 +61,7 @@ const list: Template[] = [
     },
   },
   {
-    id: 'trousers', name: 'Trousers', category: 'clothing', preview: '2d', tryOn: true, engravable: false, labour: 36, makeDays: 8,
+    id: 'trousers', name: 'Trousers', category: 'clothing', preview: '3d', tryOn: true, engravable: false, labour: 36, makeDays: 8,
     parts: [
       { id: 'legs', label: 'Legs', families: ['fabric', 'knit', 'leather'], usage: 1.9 },
       { id: 'waist', label: 'Waistband', families: ['fabric', 'leather', 'knit'], usage: 0.2 },
@@ -127,7 +127,7 @@ const list: Template[] = [
     },
   },
   {
-    id: 'earrings', name: 'Earrings', category: 'jewelry', preview: '2d', tryOn: false, engravable: false, labour: 22, makeDays: 6,
+    id: 'earrings', name: 'Earrings', category: 'jewelry', preview: '3d', tryOn: false, engravable: false, labour: 22, makeDays: 6,
     parts: [
       { id: 'metal', label: 'Metal', families: ['metal'], usage: 9 },
       { id: 'stone', label: 'Embellishment', families: ['stone'], usage: 2 },
@@ -141,7 +141,7 @@ const list: Template[] = [
     },
   },
   {
-    id: 'necklace', name: 'Necklace', category: 'jewelry', preview: '2d', tryOn: false, engravable: true, labour: 26, makeDays: 7,
+    id: 'necklace', name: 'Necklace', category: 'jewelry', preview: '3d', tryOn: false, engravable: true, labour: 26, makeDays: 7,
     parts: [
       { id: 'metal', label: 'Chain', families: ['metal'], usage: 14 },
       { id: 'stone', label: 'Pendant', families: ['stone'], usage: 1 },
@@ -155,7 +155,7 @@ const list: Template[] = [
     },
   },
   {
-    id: 'ring', name: 'Ring', category: 'jewelry', preview: '2d', tryOn: false, engravable: true, labour: 28, makeDays: 7,
+    id: 'ring', name: 'Ring', category: 'jewelry', preview: '3d', tryOn: false, engravable: true, labour: 28, makeDays: 7,
     parts: [
       { id: 'metal', label: 'Band', families: ['metal'], usage: 6 },
       { id: 'stone', label: 'Stone', families: ['stone'], usage: 1 },
@@ -169,7 +169,7 @@ const list: Template[] = [
     },
   },
   {
-    id: 'bag', name: 'Bag', category: 'bags', preview: '2d', tryOn: false, engravable: true, labour: 40, makeDays: 10,
+    id: 'bag', name: 'Bag', category: 'bags', preview: '3d', tryOn: false, engravable: true, labour: 40, makeDays: 10,
     parts: [
       { id: 'body', label: 'Body', families: ['leather', 'fabric', 'fibre'], usage: 0.9 },
       { id: 'handle', label: 'Handles', families: ['leather', 'fabric', 'cord', 'metal'], usage: 0.2 },
@@ -184,7 +184,7 @@ const list: Template[] = [
     },
   },
   {
-    id: 'hat', name: 'Bucket hat', category: 'accessories', preview: '2d', tryOn: false, engravable: false, labour: 18, makeDays: 5,
+    id: 'hat', name: 'Bucket hat', category: 'accessories', preview: '3d', tryOn: false, engravable: false, labour: 18, makeDays: 5,
     parts: [
       { id: 'crown', label: 'Crown', families: ['fabric', 'fibre', 'leather', 'knit'], usage: 0.4 },
       { id: 'brim', label: 'Brim', families: ['fabric', 'fibre', 'leather', 'knit'], usage: 0.4 },
@@ -212,7 +212,7 @@ const list: Template[] = [
     },
   },
   {
-    id: 'phonecase', name: 'Phone case', category: 'accessories', preview: '2d', tryOn: false, engravable: true, labour: 9, makeDays: 4,
+    id: 'phonecase', name: 'Phone case', category: 'accessories', preview: '3d', tryOn: false, engravable: true, labour: 9, makeDays: 4,
     parts: [
       { id: 'shell', label: 'Shell', families: ['rubber', 'leather'], usage: 1 },
       { id: 'ring', label: 'Camera surround', families: ['rubber', 'metal', 'leather'], usage: 1 },
@@ -225,7 +225,7 @@ const list: Template[] = [
     },
   },
   {
-    id: 'stool', name: 'Stool or bench', category: 'home', preview: '2d', tryOn: false, engravable: true, labour: 62, makeDays: 14,
+    id: 'stool', name: 'Stool or bench', category: 'home', preview: '3d', tryOn: false, engravable: true, labour: 62, makeDays: 14,
     parts: [
       { id: 'seat', label: 'Seat', families: ['fibre', 'leather', 'fabric'], usage: 1.2 },
       { id: 'frame', label: 'Frame', families: ['wood'], usage: 4 },

@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { Design, Product } from '../../domain/schema';
 import { ProductArt } from '../../art/ProductArt';
-import { previewLabel } from '../../domain/catalog';
+import { templateById } from '../../domain/templates';
+import { Stage3D, hasWebGL } from '../../three/Stage3D';
+import type { Command } from '../../three/Viewer';
 import { NextIcon, PrevIcon } from '../../shell/Icons';
 import { stageCss } from '../discover/ProductCard';
 
@@ -13,11 +15,15 @@ export function StoryStage({ product: p, design }: { product: Product; design: D
   const [at, setAt] = useState(0);
   const [open, setOpen] = useState(true);
   const [drag, setDrag] = useState(0);
+  const [turning, setTurning] = useState(false);
+  const [command, setCommand] = useState<Command>({ kind: 'front', n: 0 });
+  const [failed, setFailed] = useState(false);
+  const canTurn = templateById[p.design.templateId].preview === '3d' && hasWebGL() && !failed;
   const start = useRef<{ x: number; id: number } | null>(null);
   const thumbs = useRef<HTMLDivElement>(null);
   const beats = p.features;
   const beat = beats[at];
-  const go = (i: number) => { setAt((i + beats.length) % beats.length); setOpen(true); };
+  const go = (i: number) => { setAt((i + beats.length) % beats.length); setOpen(true); setTurning(false); };
 
   useEffect(() => {
     const strip = thumbs.current;
@@ -37,13 +43,14 @@ export function StoryStage({ product: p, design }: { product: Product; design: D
     <section className="story" aria-roledescription="carousel" aria-label={`${p.name}, feature by feature`}
       onKeyDown={(e) => { if (e.key === 'ArrowRight') go(at + 1); if (e.key === 'ArrowLeft') go(at - 1); }}>
       <div className="story-stage" style={stageCss(p)}
-        onPointerDown={(e) => { if ((e.target as Element).closest('button')) return; start.current = { x: e.clientX, id: e.pointerId }; e.currentTarget.setPointerCapture(e.pointerId); }}
+        onPointerDown={(e) => { if (turning || (e.target as Element).closest('button')) return; start.current = { x: e.clientX, id: e.pointerId }; e.currentTarget.setPointerCapture(e.pointerId); }}
         onPointerMove={(e) => { if (start.current?.id === e.pointerId) setDrag(e.clientX - start.current.x); }}
         onPointerUp={(e) => release(e.clientX)} onPointerCancel={() => { start.current = null; setDrag(0); }}>
         <div className="glow" />
+        {turning ? <Stage3D design={design} command={command} label={`Simplified 3D model of ${p.name}. Drag, or use the buttons, to turn it.`} fallback={null} onFail={() => { setFailed(true); setTurning(false); }} /> : <>
         <div className="story-drag" style={{ transform: `translateX(${drag * 0.4}px)` }}>
           <div className="story-art" style={{ transform: view(beat.spot.x, beat.spot.y, beat.zoom) }}>
-            <div className={whole ? 'float' : undefined}><ProductArt design={design} label={`${previewLabel(p)} of ${p.name}. ${beat.label}: ${beat.detail}`} /></div>
+            <div className={whole ? 'float' : undefined}><ProductArt design={design} label={`2D illustration of ${p.name}. ${beat.label}: ${beat.detail}`} /></div>
             {at === 0 && beats.map((b, i) => (b.kind === 'silhouette' || b.kind === 'care' ? null
               : <button key={b.id} type="button" className="spot" style={{ left: `${b.spot.x}%`, top: `${b.spot.y}%`, animationDelay: `${i * 90}ms` }} aria-label={`Show ${b.label}`} onClick={() => go(i)}><i /></button>))}
           </div>
@@ -56,7 +63,10 @@ export function StoryStage({ product: p, design }: { product: Product; design: D
             </motion.div>
           )}
         </AnimatePresence>
-        <span className="tag">{previewLabel(p)}</span>
+        </>}
+        <span className="tag">{turning ? 'Simplified 3D model' : '2D illustration'}</span>
+        {canTurn && <button type="button" className="chip turn" aria-pressed={turning} onClick={() => setTurning(!turning)}>{turning ? 'Back to the story' : 'Turn in 3D'}</button>}
+        {turning && <div className="mini turn-tools" role="group" aria-label="Move">{([['left', 'Turn left', '↺'], ['right', 'Turn right', '↻'], ['out', 'Zoom out', '−'], ['in', 'Zoom in', '+']] as const).map(([kind, l, s]) => <button key={kind} type="button" aria-label={l} onClick={() => setCommand({ kind, n: command.n + 1 })}>{s}</button>)}</div>}
       </div>
       <div className="story-nav">
         <button type="button" className="icon-btn" aria-label="Previous feature" onClick={() => go(at - 1)}><PrevIcon /></button>

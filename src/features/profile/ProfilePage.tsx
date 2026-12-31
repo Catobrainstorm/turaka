@@ -12,7 +12,7 @@ const names = (list: { id: string; name: string }[], ids: string[]) => list.filt
 export function ProfilePage() {
   usePageTitle('Profile');
   const navigate = useNavigate();
-  const { session, taste, motion, setMotion, wishlist, resetAll, startDemo, orders } = useApp();
+  const { session, taste, motion, setMotion, wishlist, resetAll, startDemo, orders, drafts } = useApp();
   const canInstall = useCanInstall();
   const mine = palettes.filter((p) => taste.palettes.includes(p.id)).flatMap((p) => p.colors);
   const rows: [string, string][] = [
@@ -30,10 +30,11 @@ export function ProfilePage() {
         <dl className="facts">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       </section>
       <section className="panel"><div className="section-head"><h2>Saved</h2><Link to="/discover?saved=1">{wishlist.length ? `View ${wishlist.length} saved` : 'Nothing yet'}</Link></div></section>
+      <section className="panel"><div className="section-head"><h2>Your designs</h2><Link to="/create">{Object.keys(drafts).length ? `Open ${Object.keys(drafts).length} saved` : 'Start one'}</Link></div></section>
       <section className="panel"><h2>Demo orders</h2>{orders.length ? <ul className="plain">{orders.map((o) => <li key={o.ref}><Link to={`/order/${o.ref}`}>{o.ref}</Link><span>{money(o.total)}</span></li>)}</ul> : <p>None yet. Finish a demo checkout and it appears here.</p>}</section>
       {canInstall && <section className="panel"><h2>Install Turaka</h2><p>Opens like an app and keeps working offline.</p><button className="btn" onClick={promptInstall}>Install</button></section>}
       <section className="panel"><h2>Motion</h2><div className="chips" role="group" aria-label="Motion">{motions.map(([id, label]) => <button key={id} type="button" className="chip" aria-pressed={motion === id} onClick={() => setMotion(id)}>{label}</button>)}</div></section>
-      <section className="panel"><h2>Start over</h2><p>Clears your taste, saved items, basket, orders, mannequin and settings from this device.</p>
+      <section className="panel"><h2>Start over</h2><p>Clears your taste, saved items, designs, basket, orders, mannequin and settings from this device.</p>
         <button className="btn btn-quiet" onClick={() => { if (window.confirm('Clear all Turaka demo data on this device?')) { resetAll(); navigate('/welcome'); } }}>Reset demo data</button></section>
     </div>
   );
